@@ -1,9 +1,14 @@
+
 import { useEffect, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import {
   removeFromArchive as removeFromArchiveAction,
   setArchive,
 } from '../features/archive/archiveSlice'
+import {
+  getUserArchive,
+  removeMediaFromArchive,
+} from '../services/api'
 import '../styles/Profile.css'
 
 function Profile() {
@@ -61,59 +66,23 @@ function Profile() {
       'Collecting stories that stay with me.'
   )
 
-  // Default media shown when the user has no saved archive yet.
-  const defaultMediaItems = [
-    {
-      id: 1,
-      title: 'Interstellar',
-      category: 'FILMS',
-      description: 'Some journeys stay with you long after they end.',
-      year: 2014,
-      image:
-        'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-    },
-    {
-      id: 2,
-      title: 'The Secret History',
-      category: 'BOOKS',
-      description: 'A story that makes the familiar feel mysterious.',
-      year: 1992,
-      image:
-        'https://covers.openlibrary.org/b/isbn/9781400031702-L.jpg',
-    },
-    {
-      id: 3,
-      title: 'The Eminem Show',
-      category: 'MUSIC',
-      description: 'An album with a world and a voice of its own.',
-      year: 2002,
-      image:
-        'https://upload.wikimedia.org/wikipedia/en/3/35/The_Eminem_Show.jpg',
-    },
-  ]
+  // Load the current user's archive from MySQL.
+  const [mediaItems, setMediaItems] = useState([])
 
-  // Load the current user's archive from localStorage.
-  const [mediaItems, setMediaItems] = useState(() => {
-    try {
-      const currentUser = JSON.parse(
-        localStorage.getItem('archivioCurrentUser')
-      )
+  useEffect(() => {
+    async function loadArchive() {
+      if (!user?.id) return
 
-      if (!currentUser) return []
-
-      const savedArchive = localStorage.getItem(
-        `archivioArchive_${currentUser.id}`
-      )
-
-      if (savedArchive !== null) {
-        return JSON.parse(savedArchive)
+      try {
+        const savedItems = await getUserArchive(user.id)
+        setMediaItems(savedItems)
+      } catch (error) {
+        window.alert(error.message)
       }
-
-      return defaultMediaItems
-    } catch {
-      return defaultMediaItems
     }
-  })
+
+    loadArchive()
+  }, [user?.id])
 
   // Synchronize the displayed archive with Redux.
   useEffect(() => {
@@ -127,32 +96,36 @@ function Profile() {
       ? mediaItems
       : mediaItems.filter((item) => item.category === activeCategory)
 
-  // Remove a media item from the archive.
-  function removeFromArchive(itemId) {
-    const itemToRemove = mediaItems.find((item) => item.id === itemId)
+  
+async function removeFromArchive(itemId) {
+  const itemToRemove = mediaItems.find(
+    (item) => item.id === itemId
+  )
 
-    if (!itemToRemove) return
+  if (!itemToRemove) return
 
-    const confirmRemove = window.confirm(
-      `Remove "${itemToRemove.title}" from your archive?`
+  const confirmRemove = window.confirm(
+    `Remove "${itemToRemove.title}" from your archive?`
+  )
+
+  if (!confirmRemove) return
+
+  try {
+    await removeMediaFromArchive(user.id, itemId)
+
+    const updatedItems = mediaItems.filter(
+      (item) => item.id !== itemId
     )
 
-    if (!confirmRemove) return
+    setMediaItems(updatedItems)
+    dispatch(removeFromArchiveAction(itemId))
 
-    const updatedItems = mediaItems.filter((item) => item.id !== itemId)
-
-    try {
-      localStorage.setItem(
-        `archivioArchive_${user.id}`,
-        JSON.stringify(updatedItems)
-      )
-
-      setMediaItems(updatedItems)
-      dispatch(removeFromArchiveAction(itemId))
-    } catch {
-      window.alert('Unable to update your archive. Please try again.')
-    }
+    window.alert('Item removed from your archive!')
+  } catch (error) {
+    window.alert(error.message)
   }
+}
+
 
   // Edit the username and bio.
   function handleEditProfile() {

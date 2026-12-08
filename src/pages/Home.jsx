@@ -1,110 +1,43 @@
+
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../styles/Home.css'
 import { useDispatch } from 'react-redux'
 import { addToArchive as addToArchiveAction } from '../features/archive/archiveSlice'
-import interstellarImage from '../assets/interstellar.jpeg'
-import duneImage from '../assets/dune-part-two.jpeg'
-import secretHistoryImage from '../assets/secret-history.jpeg'
-import eminemShowImage from '../assets/eminem-show.jpeg'
-import pridePrejudiceImage from '../assets/pride-prejudice.jpeg'
-import inceptionImage from '../assets/inception.jpeg'
-import randomAccessMemoriesImage from '../assets/random-access-memories.jpeg'
-import greatGatsbyImage from '../assets/great-gatsby.jpeg'
+import {
+  getPopularMovies,
+  getBooks,
+  getPopularMusic,
+  addMediaToArchive,
+} from '../services/api'
 
-const mediaItems = [
-  {
-    id: 1,
-    title: 'Interstellar',
-    category: 'FILMS',
-    year: 2014,
-    genre: 'Sci-Fi, Drama',
-    creator: 'Christopher Nolan',
-    description:
-      'A team of explorers travels beyond this galaxy to discover whether mankind has a future among the stars.',
-    image: interstellarImage,
-  },
-  {
-    id: 2,
-    title: 'Dune: Part Two',
-    category: 'FILMS',
-    year: 2024,
-    genre: 'Sci-Fi, Adventure',
-    creator: 'Denis Villeneuve',
-    description:
-      'Paul Atreides joins Chani and the Fremen while seeking a path toward the future of Arrakis.',
-    image: duneImage,
-  },
-  {
-    id: 3,
-    title: 'The Secret History',
-    category: 'BOOKS',
-    year: 1992,
-    genre: 'Literary Fiction, Mystery',
-    creator: 'Donna Tartt',
-    description:
-      'A group of classics students at an elite college find their lives transformed by beauty, obsession and secrets.',
-    image: secretHistoryImage,
-  },
-  {
-    id: 4,
-    title: 'The Eminem Show',
-    category: 'MUSIC',
-    year: 2002,
-    genre: 'Hip-Hop, Rap',
-    creator: 'Eminem',
-    description:
-      'A landmark album exploring fame, personal struggles and life in the public eye.',
-    image: eminemShowImage,
-  },
-  {
-    id: 5,
-    title: 'Pride and Prejudice',
-    category: 'BOOKS',
-    year: 1813,
-    genre: 'Romance, Classic',
-    creator: 'Jane Austen',
-    description:
-      'Elizabeth Bennet navigates family expectations, first impressions and the complicated nature of love.',
-    image: pridePrejudiceImage,
-  },
-  {
-    id: 6,
-    title: 'Inception',
-    category: 'FILMS',
-    year: 2010,
-    genre: 'Sci-Fi, Thriller',
-    creator: 'Christopher Nolan',
-    description:
-      'A skilled thief enters the dreams of others and attempts a seemingly impossible final job.',
-    image: inceptionImage,
-  },
-  {
-    id: 7,
-    title: 'Random Access Memories',
-    category: 'MUSIC',
-    year: 2013,
-    genre: 'Electronic, Disco',
-    creator: 'Daft Punk',
-    description:
-      'An electronic music journey celebrating live instrumentation, collaboration and the sound of the past.',
-    image: randomAccessMemoriesImage,
-  },
-  {
-    id: 8,
-    title: 'The Great Gatsby',
-    category: 'BOOKS',
-    year: 1925,
-    genre: 'Classic, Literary Fiction',
-    creator: 'F. Scott Fitzgerald',
-    description:
-      'A mysterious millionaire, extravagant parties and the elusive American dream collide in the Jazz Age.',
-    image: greatGatsbyImage,
-  },
-]
+const genreNames = {
+  12: 'Adventure',
+  14: 'Fantasy',
+  16: 'Animation',
+  18: 'Drama',
+  27: 'Horror',
+  28: 'Action',
+  35: 'Comedy',
+  36: 'History',
+  37: 'Western',
+  53: 'Thriller',
+  80: 'Crime',
+  99: 'Documentary',
+  878: 'Sci-Fi',
+  9648: 'Mystery',
+  10402: 'Music',
+  10749: 'Romance',
+  10751: 'Family',
+  10752: 'War',
+  10770: 'TV Movie',
+}
 
 function Home() {
   const [isLoading, setIsLoading] = useState(true)
+  const [apiMovies, setApiMovies] = useState([])
+  const [apiBooks, setApiBooks] = useState([])
+  const [apiMusic, setApiMusic] = useState([])
   const [search, setSearch] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const [category, setCategory] = useState('ALL')
@@ -121,18 +54,151 @@ function Home() {
     }
   })
 
+  // Fetch popular movies from TMDB
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false)
-    }, 500)
+    let isMounted = true
 
-    return () => clearTimeout(timer)
+    async function fetchMovies() {
+      try {
+        const movies = await getPopularMovies()
+
+        if (isMounted) {
+          setApiMovies(movies)
+        }
+      } catch (error) {
+        console.error('Error fetching movies:', error)
+      } finally {
+        if (isMounted) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    fetchMovies()
+
+    return () => {
+      isMounted = false
+    }
   }, [])
+
+  // Fetch books from Open Library
+  useEffect(() => {
+    let isMounted = true
+
+    async function fetchBooks() {
+      try {
+        const books = await getBooks()
+
+        if (isMounted) {
+          setApiBooks(books)
+        }
+      } catch (error) {
+        console.error('Error fetching books:', error)
+      }
+    }
+
+    fetchBooks()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  // Fetch music from iTunes
+  useEffect(() => {
+    let isMounted = true
+
+    async function fetchMusic() {
+      try {
+        const music = await getPopularMusic()
+
+        if (isMounted) {
+          setApiMusic(music)
+        }
+      } catch (error) {
+        console.error('Error fetching music:', error)
+      }
+    }
+
+    fetchMusic()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  // Convert TMDB movie data into our media format
+  const formattedApiMovies = useMemo(() => {
+    return apiMovies.map((movie) => ({
+      id: movie.id,
+      title: movie.title,
+      category: 'FILMS',
+      year: movie.release_date
+        ? Number(movie.release_date.slice(0, 4))
+        : 0,
+      genre:
+        movie.genre_ids
+          ?.map((id) => genreNames[id])
+          .filter(Boolean)
+          .join(', ') || 'Movie',
+      creator: '',
+      description: movie.overview || 'No description available.',
+      image: movie.poster_path
+        ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
+        : '',
+    }))
+  }, [apiMovies])
+
+  // Convert Open Library book data into our media format
+  const formattedApiBooks = useMemo(() => {
+    return apiBooks.map((book) => ({
+      id: book.key,
+      title: book.title || 'Untitled',
+      category: 'BOOKS',
+      year: book.first_publish_year || 0,
+      genre: book.subject
+        ? book.subject.slice(0, 3).join(', ')
+        : 'Book',
+      creator: book.author_name
+        ? book.author_name.join(', ')
+        : 'Unknown author',
+      description: 'No description available.',
+      image: book.cover_i
+        ? `https://covers.openlibrary.org/b/id/${book.cover_i}-L.jpg`
+        : '',
+    }))
+  }, [apiBooks])
+
+  // Convert iTunes music data into our media format
+  const formattedApiMusic = useMemo(() => {
+    return apiMusic.map((music) => ({
+      id: music.collectionId,
+      title: music.collectionName || 'Untitled Album',
+      category: 'MUSIC',
+      year: music.releaseDate
+        ? Number(music.releaseDate.slice(0, 4))
+        : 0,
+      genre: music.primaryGenreName || 'Music',
+      creator: music.artistName || 'Unknown artist',
+      description: 'No description available.',
+      image: music.artworkUrl600 || music.artworkUrl100 || '',
+    }))
+  }, [apiMusic])
+
+  // Combine movies, books and music from APIs
+  const allMediaItems = useMemo(() => {
+    return [
+      ...formattedApiMovies,
+      ...formattedApiBooks,
+      ...formattedApiMusic,
+    ]
+  }, [formattedApiMovies, formattedApiBooks, formattedApiMusic])
 
   const dispatch = useDispatch()
 
+  // Search, filter and sort media
   const filteredMedia = useMemo(() => {
-    let results = mediaItems.filter((item) => {
+    let results = allMediaItems.filter((item) => {
       const matchesSearch = [
         item.title,
         item.category,
@@ -165,38 +231,44 @@ function Home() {
     }
 
     return results
-  }, [search, category, genre, sortBy])
+  }, [allMediaItems, search, category, genre, sortBy])
 
-  function addToArchive(item) {
+  // Add media to the user's archive
+  async function addToArchive(item) {
     if (!user) {
       window.alert('Please sign in to build your archive.')
       return
     }
 
     try {
-      const key = `archivioArchive_${user.id}`
-      const savedItems = JSON.parse(localStorage.getItem(key) || '[]')
+      const apiSource =
+        item.category === 'FILMS'
+          ? 'TMDB'
+          : item.category === 'BOOKS'
+            ? 'Open Library'
+            : 'iTunes'
 
-      if (savedItems.some((savedItem) => savedItem.id === item.id)) {
-        window.alert('This item is already in your archive.')
-        return
-      }
+      await addMediaToArchive({
+        userId: user.id,
+        apiId: item.id,
+        apiSource,
+        title: item.title,
+        mediaType: item.category,
+        releaseYear: item.year,
+        posterUrl: item.image,
+        description: item.description,
+      })
 
       const archivedItem = {
         ...item,
         archivedAt: new Date().toISOString(),
       }
 
-      localStorage.setItem(
-        key,
-        JSON.stringify([...savedItems, archivedItem])
-      )
-
       dispatch(addToArchiveAction(archivedItem))
 
       window.alert(`${item.title} has been added to your archive!`)
-    } catch {
-      window.alert('Unable to save this item in your browser.')
+    } catch (error) {
+      window.alert(error.message)
     }
   }
 
@@ -329,9 +401,7 @@ function Home() {
           </div>
         )}
 
-        <div className="home-results-info">
-          
-        </div>
+        <div className="home-results-info"></div>
 
         {isLoading ? (
           <div className="home-no-results" role="status" aria-live="polite">
@@ -344,11 +414,11 @@ function Home() {
               <button
                 type="button"
                 className={`home-media-card home-media-card-${(index % 3) + 1}`}
-                key={item.id}
+                key={`${item.category}-${item.id}`}
                 onClick={() => setSelectedMedia(item)}
                 aria-label={`View details for ${item.title}`}
               >
-                {failedImages.includes(item.id) ? (
+                {failedImages.includes(item.id) || !item.image ? (
                   <span className="home-image-fallback">
                     <span>{item.category}</span>
                     <strong>{item.title}</strong>
@@ -366,7 +436,7 @@ function Home() {
                 <span className="home-card-overlay">
                   <span>{item.category}</span>
                   <strong>{item.title}</strong>
-                  <small>{item.year}</small>
+                  <small>{item.year || 'Year unavailable'}</small>
                 </span>
               </button>
             ))}
@@ -404,7 +474,8 @@ function Home() {
             </button>
 
             <div className="home-modal-cover">
-              {failedImages.includes(selectedMedia.id) ? (
+              {failedImages.includes(selectedMedia.id) ||
+              !selectedMedia.image ? (
                 <div className="home-image-fallback">
                   <span>{selectedMedia.category}</span>
                   <strong>{selectedMedia.title}</strong>
@@ -423,20 +494,19 @@ function Home() {
               </span>
 
               <h2 id="home-modal-title">{selectedMedia.title}</h2>
-              <p className="home-modal-year">{selectedMedia.year}</p>
+              <p className="home-modal-year">
+                {selectedMedia.year || 'Year unavailable'}
+              </p>
               <p><strong>Genre:</strong> {selectedMedia.genre}</p>
 
-              <p>
-                <strong>
-                  {selectedMedia.category === 'FILMS'
-                    ? 'Director'
-                    : selectedMedia.category === 'BOOKS'
-                      ? 'Author'
-                      : 'Artist'}
-                  :
-                </strong>{' '}
-                {selectedMedia.creator}
-              </p>
+              {selectedMedia.category !== 'FILMS' && (
+                <p>
+                  <strong>
+                    {selectedMedia.category === 'BOOKS' ? 'Author' : 'Artist'}:
+                  </strong>{' '}
+                  {selectedMedia.creator}
+                </p>
+              )}
 
               <p className="home-modal-description">
                 {selectedMedia.description}

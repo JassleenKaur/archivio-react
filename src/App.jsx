@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Discover from './pages/Discover'
 import Home from './pages/Home'
 import Profile from './pages/Profile'
+import Reviews from './pages/Reviews'
 import Login from './pages/Login'
 import Signup from './pages/SignUp'
 import NotFound from './pages/NotFound'
@@ -37,6 +38,7 @@ function AppLayout() {
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<Home />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/reviews" element={<Reviews />} />
         </Route>
 
         {/* 404 page */}

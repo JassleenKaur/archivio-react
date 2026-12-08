@@ -1,6 +1,8 @@
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { loginUser } from '../services/api'
 import '../styles/Auth.css'
 
 function Login() {
@@ -24,7 +26,7 @@ function Login() {
     }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     setMessage('')
 
@@ -34,34 +36,16 @@ function Login() {
     }
 
     try {
-      const savedUsers = JSON.parse(
-        localStorage.getItem('archivioUsers') || '[]'
-      )
+      const response = await loginUser({
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+      })
 
-      const savedUser = savedUsers.find(
-        (user) =>
-          user.email.toLowerCase() === form.email.trim().toLowerCase() &&
-          user.password === form.password
-      )
-
-      if (!savedUser) {
-        setMessage('Invalid email or password.')
-        return
-      }
-
-      const userData = {
-        id: savedUser.id,
-        firstName: savedUser.firstName,
-        lastName: savedUser.lastName,
-        username: savedUser.username,
-        email: savedUser.email,
-      }
-
-      login(userData)
+      login(response.user)
 
       navigate('/home')
-    } catch {
-      setMessage('Could not read your saved account. Please try again.')
+    } catch (error) {
+      setMessage(error.message || 'Login failed. Please try again.')
     }
   }
 

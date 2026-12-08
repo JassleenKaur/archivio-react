@@ -1,3 +1,4 @@
+
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
@@ -18,6 +19,7 @@ function Navbar() {
 
       <div className="navbar-links">
         <Link to="/home">HOME</Link>
+        <Link to="/reviews">REVIEWS</Link>
 
         <button
           type="button"

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 
-
 function DiscoverNavbar() {
   return (
     <nav className="discover-navbar">
@@ -17,5 +16,4 @@ function DiscoverNavbar() {
     </nav>
   )
 }
-
 export default DiscoverNavbar

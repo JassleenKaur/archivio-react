@@ -1,6 +1,8 @@
+
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { registerUser } from '../services/api'
 import '../styles/Auth.css'
 
 function SignUp() {
@@ -38,7 +40,7 @@ function SignUp() {
     }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     setMessage('')
     setMessageType('error')
@@ -84,67 +86,22 @@ function SignUp() {
     }
 
     try {
-      const savedUsers = JSON.parse(
-        localStorage.getItem('archivioUsers') || '[]'
-      )
-
-      if (!Array.isArray(savedUsers)) {
-        setMessage(
-          'Unable to read saved accounts. Please check your browser storage.'
-        )
-        return
-      }
-
-      const username = form.username.trim()
-      const email = form.email.trim().toLowerCase()
-
-      const usernameExists = savedUsers.some(
-        (user) => user.username?.toLowerCase() === username.toLowerCase()
-      )
-
-      const emailExists = savedUsers.some(
-        (user) => user.email?.toLowerCase() === email
-      )
-
-      const phoneExists = savedUsers.some(
-        (user) => user.phone === form.phone
-      )
-
-      if (usernameExists || emailExists || phoneExists) {
-        setMessage(
-          'Username, email, or phone number is already registered.'
-        )
-        return
-      }
-
-      const newUser = {
-        id: Date.now(),
+      const userData = {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        username,
-        email,
+        username: form.username.trim(),
+        email: form.email.trim().toLowerCase(),
         phone: form.phone,
         password: form.password,
       }
 
-      localStorage.setItem(
-        'archivioUsers',
-        JSON.stringify([...savedUsers, newUser])
-      )
+      const response = await registerUser(userData)
 
       // Sign in the newly registered user through Context API.
-      const userData = {
-        id: newUser.id,
-        firstName: newUser.firstName,
-        lastName: newUser.lastName,
-        username: newUser.username,
-        email: newUser.email,
-      }
-
-      login(userData)
+      login(response.user)
 
       setMessageType('success')
-      setMessage('Your Archivio demo account has been created!')
+      setMessage('Your Archivio account has been created successfully!')
 
       setForm({
         firstName: '',
@@ -156,8 +113,8 @@ function SignUp() {
         confirmPassword: '',
         acceptedTerms: false,
       })
-    } catch {
-      setMessage('Could not save your account in this browser.')
+    } catch (error) {
+      setMessage(error.message || 'Could not create your account. Please try again.')
     }
   }
 
